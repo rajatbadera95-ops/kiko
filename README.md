@@ -1,6 +1,6 @@
 # Kiko Food Delivery App
 
-Kiko is a full-featured, EatClub/Swiggy-inspired multi-brand food delivery customer application. It provides a rich and responsive Material 3 UI on the frontend, powered by a robust Serverpod backend with a PostgreSQL database.
+Kiko is a full-featured multi-brand food delivery customer application. It provides a rich and responsive Material 3 UI on the frontend, powered by a robust Serverpod backend with a PostgreSQL database.
 
 ## Features
 
