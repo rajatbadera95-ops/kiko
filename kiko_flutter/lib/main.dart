@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'models/mock_eatclub_data.dart';
+import 'models/mock_data.dart';
 import 'screens/splash_screen.dart';
 import 'package:kiko_client/kiko_client.dart';
 import 'package:serverpod_flutter/serverpod_flutter.dart';

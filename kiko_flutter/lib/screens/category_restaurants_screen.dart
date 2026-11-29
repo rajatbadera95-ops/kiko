@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kiko_client/kiko_client.dart';
-import '../models/mock_eatclub_data.dart' show FoodCategory;
+import '../models/mock_data.dart' show FoodCategory;
 import '../controllers/cart_controller.dart';
 import 'hotel_detail_screen.dart';
 

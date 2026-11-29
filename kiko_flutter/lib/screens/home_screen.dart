@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kiko_client/kiko_client.dart';
 import '../main.dart'; // for client
 import '../controllers/cart_controller.dart';
-import '../models/mock_eatclub_data.dart' show kMockCategories, kMockOffers, FoodCategory;
+import '../models/mock_data.dart' show kMockCategories, kMockOffers, FoodCategory;
 import 'cart_screen.dart';
 import 'category_restaurants_screen.dart';
 import 'hotel_detail_screen.dart';

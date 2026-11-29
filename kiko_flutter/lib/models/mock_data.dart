@@ -70,7 +70,7 @@ class FoodDish {
     this.tag,
   });
 
-  /// EatClub Member Price = Flat 30% OFF
+  /// Kiko Club Member Price = Flat 30% OFF
   double get memberPrice => (regularPrice * 0.70).roundToDouble();
 }
 
