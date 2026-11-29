@@ -1,0 +1,15 @@
+class: Restaurant
+table: restaurants
+fields:
+  placeId: String?
+  name: String
+  history: String
+  prestigiousSpecialty: String
+  specialties: List<String>
+  cuisine: String
+  address: String
+  latitude: double
+  longitude: double
+  rating: double, default=4.5
+  deliveryTimeMins: int, default=30
+  imageUrl: String

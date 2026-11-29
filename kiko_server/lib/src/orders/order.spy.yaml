@@ -1,0 +1,24 @@
+class: Order
+table: orders
+fields:
+  userId: int, relation(parent=app_users)
+  restaurantId: int, relation(parent=restaurants)
+  deliveryAddress: String
+  destLat: double
+  destLng: double
+  cutleryRequired: bool, default=false
+  chefSuggestion: String?
+  donationAmount: double, default=0
+  appliedCoupons: List<String>
+  deliveryMode: String, default='NOW'
+  scheduledTime: DateTime?
+  paymentMethod: String, default='UPI'
+  isPaid: bool, default=false
+  itemTotal: double
+  discountTotal: double
+  taxAndFees: double
+  finalAmount: double
+  status: String, default='PLACED'
+  riderName: String?
+  riderPhone: String?
+  rating: int?

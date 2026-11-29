@@ -1,0 +1,31 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+greeting:
+  - hello:
+order:
+  - placeOrder:
+  - getOrder:
+  - updatePaymentStatus:
+  - submitRating:
+restaurant:
+  - getNearbyRestaurants:
+  - getMenuItems:
+tracking:
+  - trackOrder:
+auth:
+  - requestOtp:
+  - verifyOtpAndLogin:
+  - registerUser:

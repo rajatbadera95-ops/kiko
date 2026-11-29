@@ -1,0 +1,12 @@
+class: AppUser
+table: app_users
+fields:
+  firstName: String
+  lastName: String
+  phone: String
+  gender: String
+  address: String
+  email: String
+  birthday: DateTime
+  otpCount: int, default=0
+  lastOtpWindow: DateTime?

@@ -1,0 +1,13 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+workspace:
+  - kiko_client
+  - kiko_server
+  - kiko_flutter
+dependencies:
+  http: ^1.6.0
+

@@ -1,0 +1,15 @@
+class: MenuItem
+table: menu_items
+fields:
+  restaurantId: int, relation(parent=restaurants)
+  category: String
+  name: String
+  description: String
+  calories: int
+  servesPeople: String
+  tag: String?
+  originalPrice: double
+  offerPrice: double?
+  isVeg: bool
+  customizationJson: String
+  imageUrl: String

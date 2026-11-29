@@ -1,0 +1,44 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: kiko
+      POSTGRES_PASSWORD: "o72cU8peHDq2rpmFBJ5y02ieRVhB3tUb"
+    volumes:
+      - kiko_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:6.2.6
+    ports:
+      - "8091:6379"
+    command: redis-server --requirepass "2IpzdOeaUceui7mZhAAcJNHsArcguku5"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: kiko_test
+      POSTGRES_PASSWORD: "dma8Z4W4k6MO_LH85GVI2N_yTVI_zUQH"
+    volumes:
+      - kiko_test_data:/var/lib/postgresql/data
+
+  redis_test:
+    image: redis:6.2.6
+    ports:
+      - "9091:6379"
+    command: redis-server --requirepass "pwy6j-F54ugOS5iB5F7wVowfekUNDXcv"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+volumes:
+  kiko_data:
+  kiko_test_data:

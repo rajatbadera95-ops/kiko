@@ -1,0 +1,9 @@
+class: OrderItem
+table: order_items
+fields:
+  orderId: int, relation(parent=orders)
+  menuItemId: int, relation(parent=menu_items)
+  name: String
+  customizations: String
+  quantity: int
+  unitPrice: double

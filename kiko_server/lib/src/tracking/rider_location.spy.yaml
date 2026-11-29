@@ -1,0 +1,8 @@
+class: RiderLocation
+fields:
+  orderId: int
+  lat: double
+  lng: double
+  progress: double
+  status: String
+  etaMins: int
