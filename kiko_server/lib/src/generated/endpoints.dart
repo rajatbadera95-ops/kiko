@@ -591,8 +591,8 @@ class Endpoints extends _is.EndpointDispatch {
       name: 'auth',
       endpoint: endpoints['auth']!,
       methodConnectors: {
-        'requestOtp': _is.MethodConnector(
-          name: 'requestOtp',
+        'login': _is.MethodConnector(
+          name: 'login',
           params: {
             'phone': _is.ParameterDescription(
               name: 'phone',
@@ -604,36 +604,10 @@ class Endpoints extends _is.EndpointDispatch {
               (
                 _is.Session session,
                 Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['auth'] as _i7z8lvxo.AuthEndpoint).requestOtp(
-                    session,
-                    params['phone'],
-                  ),
-        ),
-        'verifyOtpAndLogin': _is.MethodConnector(
-          name: 'verifyOtpAndLogin',
-          params: {
-            'phone': _is.ParameterDescription(
-              name: 'phone',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
-            'otp': _is.ParameterDescription(
-              name: 'otp',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['auth'] as _i7z8lvxo.AuthEndpoint)
-                  .verifyOtpAndLogin(
-                    session,
-                    params['phone'],
-                    params['otp'],
-                  ),
+              ) async => (endpoints['auth'] as _i7z8lvxo.AuthEndpoint).login(
+                session,
+                params['phone'],
+              ),
         ),
         'registerUser': _is.MethodConnector(
           name: 'registerUser',

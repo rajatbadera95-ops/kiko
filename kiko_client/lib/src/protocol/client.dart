@@ -479,23 +479,12 @@ class EndpointAuth extends _isc.EndpointRef {
   @override
   String get name => 'auth';
 
-  _ida.Future<bool> requestOtp(String phone) => caller.callServerEndpoint<bool>(
-    'auth',
-    'requestOtp',
-    {'phone': phone},
-  );
-
-  _ida.Future<_iwtocrl5.AppUser?> verifyOtpAndLogin(
-    String phone,
-    String otp,
-  ) => caller.callServerEndpoint<_iwtocrl5.AppUser?>(
-    'auth',
-    'verifyOtpAndLogin',
-    {
-      'phone': phone,
-      'otp': otp,
-    },
-  );
+  _ida.Future<_iwtocrl5.AppUser?> login(String phone) =>
+      caller.callServerEndpoint<_iwtocrl5.AppUser?>(
+        'auth',
+        'login',
+        {'phone': phone},
+      );
 
   _ida.Future<_iwtocrl5.AppUser> registerUser(_iwtocrl5.AppUser newUser) =>
       caller.callServerEndpoint<_iwtocrl5.AppUser>(

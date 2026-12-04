@@ -987,7 +987,7 @@ class _AuthEndpoint {
 
   final _is.SerializationManager _serializationManager;
 
-  _ida.Future<bool> requestOtp(
+  _ida.Future<_i1gakmdj.AppUser?> login(
     _ist.TestSessionBuilder sessionBuilder,
     String phone,
   ) async {
@@ -995,49 +995,14 @@ class _AuthEndpoint {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
             endpoint: 'auth',
-            method: 'requestOtp',
+            method: 'login',
           );
       try {
         var _localCallContext = await _endpointDispatch.getMethodCallContext(
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'auth',
-          methodName: 'requestOtp',
+          methodName: 'login',
           parameters: _ist.testObjectToJson({'phone': phone}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<bool>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-
-  _ida.Future<_i1gakmdj.AppUser?> verifyOtpAndLogin(
-    _ist.TestSessionBuilder sessionBuilder,
-    String phone,
-    String otp,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'auth',
-            method: 'verifyOtpAndLogin',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'auth',
-          methodName: 'verifyOtpAndLogin',
-          parameters: _ist.testObjectToJson({
-            'phone': phone,
-            'otp': otp,
-          }),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =

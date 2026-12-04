@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:kiko_client/kiko_client.dart';
+import '../main.dart'; // for client
 import 'main_nav/main_navigation_screen.dart';
 import '../controllers/cart_controller.dart';
 
@@ -14,6 +17,8 @@ class _AuthScreenState extends State<AuthScreen> {
   // Auth state
   bool _showOtpField = false;
   bool _isRegistering = false;
+  bool _isLoading = false;
+  String _verificationId = '';
 
   // Controllers
   final _phoneController = TextEditingController();
@@ -25,83 +30,135 @@ class _AuthScreenState extends State<AuthScreen> {
   final _addressController = TextEditingController();
   final _emailController = TextEditingController();
 
-  // State variables
   String _selectedGender = 'Male';
   DateTime? _selectedBirthday;
 
-  // Rate limiting
-  int _otpAttempts = 0;
-  final int _maxOtpAttempts = 5;
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+  }
 
-  void _requestOtp() {
+  Future<void> _requestOtp() async {
     final phone = _phoneController.text.trim();
     if (phone.length != 10) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid 10-digit phone number.')),
-      );
+      _showError('Please enter a valid 10-digit phone number.');
       return;
     }
 
-    if (_otpAttempts >= _maxOtpAttempts) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Maximum OTP attempts reached. Please try again later (Account Locked for 15 mins).'),
-          backgroundColor: Colors.red,
-        ),
+    setState(() => _isLoading = true);
+
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: '+91$phone',
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          // Auto-resolution (Android only)
+          await _signInWithCredential(credential);
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          setState(() => _isLoading = false);
+          _showError(e.message ?? 'Verification failed.');
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          setState(() {
+            _verificationId = verificationId;
+            _showOtpField = true;
+            _isLoading = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP sent via SMS!')));
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          _verificationId = verificationId;
+        },
       );
-      return;
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError(e.toString());
     }
-
-    setState(() {
-      _otpAttempts++;
-      _showOtpField = true;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('OTP sent! (Attempt $_otpAttempts of $_maxOtpAttempts)')),
-    );
   }
 
-  void _verifyOtp() {
+  Future<void> _verifyOtp() async {
     final otp = _otpController.text.trim();
-    if (otp.length != 4) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid 4-digit OTP.')),
-      );
+    if (otp.length != 6) {
+      _showError('Please enter a valid 6-digit OTP.');
       return;
     }
 
-    // Mock logic: if phone starts with '9', user exists, else new user
-    final phone = _phoneController.text.trim();
-    if (phone.startsWith('9')) {
-      _loginSuccess();
-    } else {
-      setState(() {
-        _isRegistering = true;
-      });
+    setState(() => _isLoading = true);
+
+    try {
+      PhoneAuthCredential credential = PhoneAuthProvider.credential(
+        verificationId: _verificationId,
+        smsCode: otp,
+      );
+      await _signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      setState(() => _isLoading = false);
+      _showError(e.message ?? 'Invalid OTP');
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError(e.toString());
     }
   }
 
-  void _completeRegistration() {
+  Future<void> _signInWithCredential(PhoneAuthCredential credential) async {
+    try {
+      await FirebaseAuth.instance.signInWithCredential(credential);
+      final phone = _phoneController.text.trim();
+
+      // Check Serverpod DB if user exists
+      final user = await client.auth.login(phone);
+
+      if (user != null) {
+        _loginSuccess();
+      } else {
+        setState(() {
+          _isRegistering = true;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError('Sign in failed. Please try again.');
+    }
+  }
+
+  Future<void> _completeRegistration() async {
     if (_firstNameController.text.isEmpty ||
         _lastNameController.text.isEmpty ||
         _addressController.text.isEmpty ||
         _emailController.text.isEmpty ||
         _selectedBirthday == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all fields, including birthday.')),
-      );
+      _showError('Please fill all fields, including birthday.');
       return;
     }
 
-    _loginSuccess();
+    setState(() => _isLoading = true);
+
+    try {
+      final newUser = AppUser(
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        gender: _selectedGender,
+        address: _addressController.text.trim(),
+        email: _emailController.text.trim(),
+        birthday: _selectedBirthday!,
+      );
+
+      await client.auth.registerUser(newUser);
+      _loginSuccess();
+    } catch (e) {
+      setState(() => _isLoading = false);
+      _showError('Registration failed. Try again.');
+    }
   }
 
   void _loginSuccess() {
-    final cart = CartController(); 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => MainNavigationScreen(cart: cart)),
-    );
+    if (mounted) {
+      final cart = CartController();
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => MainNavigationScreen(cart: cart)),
+      );
+    }
   }
 
   Future<void> _selectBirthday(BuildContext context) async {
@@ -121,7 +178,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF6F6F8),
       appBar: AppBar(
         title: Text(_isRegistering ? 'Complete Registration' : 'Login / Signup'),
         backgroundColor: Colors.white,
@@ -129,27 +186,39 @@ class _AuthScreenState extends State<AuthScreen> {
         elevation: 0,
       ),
       body: SafeArea(
-        child: _isRegistering ? _buildRegistrationForm() : _buildLoginForm(),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: _isRegistering ? _buildRegistrationForm() : _buildLoginForm(),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildLoginForm() {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
+          const Icon(Icons.fastfood_rounded, size: 64, color: Color(0xFFFF523B)),
+          const SizedBox(height: 16),
           const Text(
             'Welcome to Kiko!',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           const Text(
             'Enter your phone number to proceed',
-            style: TextStyle(fontSize: 16, color: Colors.grey),
+            style: TextStyle(fontSize: 15, color: Colors.grey),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 32),
@@ -157,12 +226,15 @@ class _AuthScreenState extends State<AuthScreen> {
             controller: _phoneController,
             keyboardType: TextInputType.phone,
             maxLength: 10,
-            enabled: !_showOtpField,
+            enabled: !_showOtpField && !_isLoading,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               labelText: 'Phone Number',
               prefixText: '+91 ',
+              prefixIcon: const Icon(Icons.phone),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              filled: true,
+              fillColor: const Color(0xFFF6F6F8),
             ),
           ),
           const SizedBox(height: 16),
@@ -170,40 +242,41 @@ class _AuthScreenState extends State<AuthScreen> {
             TextField(
               controller: _otpController,
               keyboardType: TextInputType.number,
-              maxLength: 4,
+              maxLength: 6,
+              enabled: !_isLoading,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
-                labelText: '4-Digit OTP',
+                labelText: '6-Digit OTP',
+                prefixIcon: const Icon(Icons.lock_outline),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: const Color(0xFFF6F6F8),
               ),
             ),
             const SizedBox(height: 16),
           ],
-          ElevatedButton(
-            onPressed: _showOtpField ? _verifyOtp : _requestOtp,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF523B),
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: Text(
-              _showOtpField ? 'Verify OTP' : 'Send OTP',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+          SizedBox(
+            height: 56,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : (_showOtpField ? _verifyOtp : _requestOtp),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF523B),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+              ),
+              child: _isLoading
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : Text(
+                      _showOtpField ? 'Verify OTP' : 'Send OTP',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
             ),
           ),
-          if (_showOtpField) ...[
+          if (_showOtpField && !_isLoading) ...[
             const SizedBox(height: 16),
             TextButton(
               onPressed: _requestOtp,
-              child: const Text('Resend OTP', style: TextStyle(color: Color(0xFFFF523B))),
-            ),
-            Text(
-              'Attempts remaining: ${_maxOtpAttempts - _otpAttempts}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: (_maxOtpAttempts - _otpAttempts) <= 1 ? Colors.red : Colors.grey,
-                fontSize: 12,
-              ),
+              child: const Text('Resend OTP', style: TextStyle(color: Color(0xFFFF523B), fontWeight: FontWeight.bold)),
             ),
           ],
         ],
@@ -212,77 +285,97 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildRegistrationForm() {
-    return ListView(
-      padding: const EdgeInsets.all(24.0),
-      children: [
-        const Text(
-          'Just a few more details!',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 24),
-        TextField(
-          controller: _firstNameController,
-          decoration: InputDecoration(labelText: 'First Name', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _lastNameController,
-          decoration: InputDecoration(labelText: 'Last Name', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _emailController,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(labelText: 'Email Address', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _addressController,
-          maxLines: 2,
-          decoration: InputDecoration(labelText: 'Delivery Address', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-        ),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          initialValue: _selectedGender,
-          decoration: InputDecoration(labelText: 'Gender', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-          items: ['Male', 'Female', 'Other'].map((String value) {
-            return DropdownMenuItem<String>(
-              value: value,
-              child: Text(value),
-            );
-          }).toList(),
-          onChanged: (newValue) {
-            setState(() {
-              _selectedGender = newValue!;
-            });
-          },
-        ),
-        const SizedBox(height: 16),
-        InkWell(
-          onTap: () => _selectBirthday(context),
-          child: InputDecorator(
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Just a few details!',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          _buildTextField(_firstNameController, 'First Name', Icons.person),
+          const SizedBox(height: 16),
+          _buildTextField(_lastNameController, 'Last Name', Icons.person_outline),
+          const SizedBox(height: 16),
+          _buildTextField(_emailController, 'Email Address', Icons.email, type: TextInputType.emailAddress),
+          const SizedBox(height: 16),
+          _buildTextField(_addressController, 'Delivery Address', Icons.location_on, maxLines: 2),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            value: _selectedGender,
             decoration: InputDecoration(
-              labelText: 'Birthday',
+              labelText: 'Gender',
+              prefixIcon: const Icon(Icons.people),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              filled: true,
+              fillColor: const Color(0xFFF6F6F8),
             ),
-            child: Text(
-              _selectedBirthday == null
-                  ? 'Select your birthday'
-                  : '${_selectedBirthday!.day}/${_selectedBirthday!.month}/${_selectedBirthday!.year}',
+            items: ['Male', 'Female', 'Other'].map((String value) {
+              return DropdownMenuItem<String>(value: value, child: Text(value));
+            }).toList(),
+            onChanged: (v) => setState(() => _selectedGender = v!),
+          ),
+          const SizedBox(height: 16),
+          InkWell(
+            onTap: () => _selectBirthday(context),
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: 'Birthday',
+                prefixIcon: const Icon(Icons.cake),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: const Color(0xFFF6F6F8),
+              ),
+              child: Text(
+                _selectedBirthday == null
+                    ? 'Select your birthday'
+                    : '${_selectedBirthday!.day}/${_selectedBirthday!.month}/${_selectedBirthday!.year}',
+                style: TextStyle(color: _selectedBirthday == null ? Colors.grey : Colors.black),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 32),
-        ElevatedButton(
-          onPressed: _completeRegistration,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFFF523B),
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          const SizedBox(height: 32),
+          SizedBox(
+            height: 56,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : _completeRegistration,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF523B),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+              ),
+              child: _isLoading
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text('Complete Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            ),
           ),
-          child: const Text('Complete Registration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-        ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextField(TextEditingController controller, String label, IconData icon, {TextInputType? type, int maxLines = 1}) {
+    return TextField(
+      controller: controller,
+      keyboardType: type,
+      maxLines: maxLines,
+      enabled: !_isLoading,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        filled: true,
+        fillColor: const Color(0xFFF6F6F8),
+      ),
     );
   }
 }

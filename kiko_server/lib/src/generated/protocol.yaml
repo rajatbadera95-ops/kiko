@@ -26,6 +26,5 @@ restaurant:
 tracking:
   - trackOrder:
 auth:
-  - requestOtp:
-  - verifyOtpAndLogin:
+  - login:
   - registerUser:
