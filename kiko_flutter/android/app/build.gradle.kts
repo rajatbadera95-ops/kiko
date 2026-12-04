@@ -71,3 +71,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    // Firebase Auth is added via Flutter plugin, but we can add Analytics or others if needed
+}
+
