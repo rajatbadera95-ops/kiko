@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'home_screen.dart';
+import 'main_nav/main_navigation_screen.dart';
 import '../controllers/cart_controller.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -98,9 +98,9 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _loginSuccess() {
-    final cart = CartController(); // Temporary, should be managed via Riverpod/Provider eventually
+    final cart = CartController(); 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => HomeScreen(cart: cart)),
+      MaterialPageRoute(builder: (_) => MainNavigationScreen(cart: cart)),
     );
   }
 
