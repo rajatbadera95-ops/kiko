@@ -3,6 +3,8 @@ import 'models/mock_data.dart';
 import 'screens/splash_screen.dart';
 import 'package:kiko_client/kiko_client.dart';
 import 'package:serverpod_flutter/serverpod_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 const String kServerUrl = String.fromEnvironment('SERVER_URL', defaultValue: 'http://10.0.2.2:8080/');
 
@@ -10,8 +12,11 @@ var client = Client(kServerUrl)
   ..connectivityMonitor = FlutterConnectivityMonitor();
 
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const KikoApp());
 }
 
