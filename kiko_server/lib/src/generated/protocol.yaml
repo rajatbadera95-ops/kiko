@@ -18,13 +18,20 @@ greeting:
 order:
   - placeOrder:
   - getOrder:
+  - getUserOrders:
+  - getOrderItems:
   - updatePaymentStatus:
+  - verifyRazorpayPayment:
   - submitRating:
 restaurant:
   - getNearbyRestaurants:
   - getMenuItems:
 tracking:
   - trackOrder:
+address:
+  - addAddress:
+  - getUserAddresses:
+  - deleteAddress:
 auth:
   - login:
   - registerUser:

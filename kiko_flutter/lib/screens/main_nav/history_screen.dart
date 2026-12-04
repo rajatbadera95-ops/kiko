@@ -24,16 +24,64 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _loadHistory() async {
     try {
-      // In a real app we'd fetch the user's past orders via an endpoint like `client.order.getUserOrders(userId)`
-      // Since we don't have that endpoint yet, we will just show a placeholder UI.
+      final orders = await client.order.getUserOrders(1); // mock userId = 1
       if (mounted) {
         setState(() {
+          _pastOrders = orders;
           _isLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _reorder(Order order) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Adding items to cart...'), duration: Duration(seconds: 1)),
+    );
+
+    try {
+      final items = await client.order.getOrderItems(order.id!);
+
+      // Fetch restaurant menu items to populate cart
+      final menuItems = await client.restaurant.getMenuItems(order.restaurantId);
+
+      for (final orderItem in items) {
+        final match = menuItems.firstWhere(
+          (m) => m.id == orderItem.menuItemId,
+          orElse: () => MenuItem(
+            restaurantId: order.restaurantId,
+            category: 'Main Course',
+            name: orderItem.name,
+            description: '',
+            calories: 300,
+            servesPeople: 'Serves 1',
+            originalPrice: orderItem.unitPrice,
+            isVeg: true,
+            customizationJson: '{}',
+            imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400',
+          ),
+        );
+
+        for (int i = 0; i < orderItem.quantity; i++) {
+          widget.cart.addItem(match);
+        }
+      }
+
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => CartScreen(cart: widget.cart)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to reorder: $e')),
+        );
       }
     }
   }
@@ -56,14 +104,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       body: _pastOrders.isEmpty
           ? _buildEmptyState()
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _pastOrders.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 16),
-              itemBuilder: (context, index) {
-                final order = _pastOrders[index];
-                return _buildOrderCard(order);
-              },
+          : RefreshIndicator(
+              onRefresh: _loadHistory,
+              color: const Color(0xFFFF523B),
+              child: ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: _pastOrders.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 16),
+                itemBuilder: (context, index) {
+                  final order = _pastOrders[index];
+                  return _buildOrderCard(order);
+                },
+              ),
             ),
     );
   }
@@ -125,23 +177,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ],
           ),
           const Divider(height: 24),
-          Text('Restaurant ID: ${order.restaurantId}', style: const TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text('${order.deliveryAddress}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          Text(
+            'Delivering to: ${order.deliveryAddress}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.grey, fontSize: 13),
+          ),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('₹${order.finalAmount.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              OutlinedButton.icon(
-                onPressed: () {
-                  // Reorder Logic - populate cart and jump to cart
-                },
-                icon: const Icon(Icons.refresh, size: 16, color: Color(0xFFFF523B)),
-                label: const Text('Reorder', style: TextStyle(color: Color(0xFFFF523B))),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFFF523B)),
+              Text('Total: ₹${order.finalAmount.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              ElevatedButton.icon(
+                onPressed: () => _reorder(order),
+                icon: const Icon(Icons.refresh, size: 16, color: Colors.white),
+                label: const Text('Reorder', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF523B),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  elevation: 0,
                 ),
               ),
             ],

@@ -23,6 +23,7 @@ import 'package:kiko_server/src/generated/restaurants/restaurant.dart'
 import 'package:kiko_server/src/generated/tracking/rider_location.dart'
     as _i50lj0ws;
 import 'package:kiko_server/src/generated/users/app_user.dart' as _i1gakmdj;
+import 'package:kiko_server/src/generated/users/user_address.dart' as _ivm9z9rv;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -174,6 +175,8 @@ class TestEndpoints {
 
   late final _TrackingEndpoint tracking;
 
+  late final _AddressEndpoint address;
+
   late final _AuthEndpoint auth;
 }
 
@@ -205,6 +208,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     tracking = _TrackingEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    address = _AddressEndpoint(
       endpoints,
       serializationManager,
     );
@@ -783,12 +790,75 @@ class _OrderEndpoint {
     });
   }
 
+  _ida.Future<List<_iwcaz536.Order>> getUserOrders(
+    _ist.TestSessionBuilder sessionBuilder,
+    int userId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'order',
+            method: 'getUserOrders',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'order',
+          methodName: 'getUserOrders',
+          parameters: _ist.testObjectToJson({'userId': userId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_iwcaz536.Order>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_icg5a3ix.OrderItem>> getOrderItems(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'order',
+            method: 'getOrderItems',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'order',
+          methodName: 'getOrderItems',
+          parameters: _ist.testObjectToJson({'orderId': orderId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_icg5a3ix.OrderItem>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_iwcaz536.Order> updatePaymentStatus(
     _ist.TestSessionBuilder sessionBuilder,
     int orderId,
     bool isPaid,
-    String paymentMethod,
-  ) async {
+    String paymentMethod, {
+    String? txnId,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -804,6 +874,7 @@ class _OrderEndpoint {
             'orderId': orderId,
             'isPaid': isPaid,
             'paymentMethod': paymentMethod,
+            'txnId': txnId,
           }),
           serializationManager: _serializationManager,
         );
@@ -813,6 +884,43 @@ class _OrderEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_iwcaz536.Order>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<bool> verifyRazorpayPayment(
+    _ist.TestSessionBuilder sessionBuilder,
+    int orderId,
+    String razorpayPaymentId,
+    String razorpaySignature,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'order',
+            method: 'verifyRazorpayPayment',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'order',
+          methodName: 'verifyRazorpayPayment',
+          parameters: _ist.testObjectToJson({
+            'orderId': orderId,
+            'razorpayPaymentId': razorpayPaymentId,
+            'razorpaySignature': razorpaySignature,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<bool>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -974,6 +1082,110 @@ class _TrackingEndpoint {
       _localTestStreamManager.outputStreamController,
     );
     return _localTestStreamManager.outputStreamController.stream;
+  }
+}
+
+class _AddressEndpoint {
+  _AddressEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_ivm9z9rv.UserAddress> addAddress(
+    _ist.TestSessionBuilder sessionBuilder,
+    _ivm9z9rv.UserAddress address,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'address',
+            method: 'addAddress',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'address',
+          methodName: 'addAddress',
+          parameters: _ist.testObjectToJson({'address': address}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ivm9z9rv.UserAddress>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ivm9z9rv.UserAddress>> getUserAddresses(
+    _ist.TestSessionBuilder sessionBuilder,
+    int userId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'address',
+            method: 'getUserAddresses',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'address',
+          methodName: 'getUserAddresses',
+          parameters: _ist.testObjectToJson({'userId': userId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ivm9z9rv.UserAddress>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<bool> deleteAddress(
+    _ist.TestSessionBuilder sessionBuilder,
+    int addressId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'address',
+            method: 'deleteAddress',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'address',
+          methodName: 'deleteAddress',
+          parameters: _ist.testObjectToJson({'addressId': addressId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<bool>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
   }
 }
 

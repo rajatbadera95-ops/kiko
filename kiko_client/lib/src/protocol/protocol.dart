@@ -11,11 +11,13 @@
 // ignore_for_file: dead_code, unnecessary_type_check
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:kiko_client/src/protocol/orders/order.dart' as _isqlmvr3;
 import 'package:kiko_client/src/protocol/orders/order_item.dart' as _isnw6i87;
 import 'package:kiko_client/src/protocol/restaurants/menu_item.dart'
     as _ioug5jx1;
 import 'package:kiko_client/src/protocol/restaurants/restaurant.dart'
     as _i1bk0u0y;
+import 'package:kiko_client/src/protocol/users/user_address.dart' as _iiq4891w;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -28,6 +30,7 @@ import 'restaurants/menu_item.dart' as _ihbe9dd1;
 import 'restaurants/restaurant.dart' as _iobtpwkl;
 import 'tracking/rider_location.dart' as _iuc9bs97;
 import 'users/app_user.dart' as _iczy18ft;
+import 'users/user_address.dart' as _ium25y8u;
 export 'greetings/greeting.dart';
 export 'orders/order.dart';
 export 'orders/order_item.dart';
@@ -35,6 +38,7 @@ export 'restaurants/menu_item.dart';
 export 'restaurants/restaurant.dart';
 export 'tracking/rider_location.dart';
 export 'users/app_user.dart';
+export 'users/user_address.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -57,6 +61,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iobtpwkl.Restaurant>,
           _isc.getType<_iuc9bs97.RiderLocation>,
           _isc.getType<_iczy18ft.AppUser>,
+          _isc.getType<_ium25y8u.UserAddress>,
           _isc.getType<_izw8z7ou.Greeting?>,
           _isc.getType<_ia2sbmwd.Order?>,
           _isc.getType<_is46w9g4.OrderItem?>,
@@ -64,10 +69,13 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iobtpwkl.Restaurant?>,
           _isc.getType<_iuc9bs97.RiderLocation?>,
           _isc.getType<_iczy18ft.AppUser?>,
+          _isc.getType<_ium25y8u.UserAddress?>,
           _isc.getType<List<String>>,
           _isc.getType<List<_isnw6i87.OrderItem>>,
+          _isc.getType<List<_isqlmvr3.Order>>,
           _isc.getType<List<_i1bk0u0y.Restaurant>>,
           _isc.getType<List<_ioug5jx1.MenuItem>>,
+          _isc.getType<List<_iiq4891w.UserAddress>>,
         ],
         modules: const [
           _iaic.Protocol.new,
@@ -81,6 +89,7 @@ class Protocol extends _isc.SerializationManager
           'Restaurant',
           'RiderLocation',
           'AppUser',
+          'UserAddress',
         ],
       );
 
@@ -129,6 +138,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _iczy18ft.AppUser) {
       return _iczy18ft.AppUser.fromJson(data) as T;
     }
+    if (t == _ium25y8u.UserAddress) {
+      return _ium25y8u.UserAddress.fromJson(data) as T;
+    }
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
     }
@@ -151,6 +163,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_iczy18ft.AppUser?>()) {
       return (data != null ? _iczy18ft.AppUser.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_ium25y8u.UserAddress?>()) {
+      return (data != null ? _ium25y8u.UserAddress.fromJson(data) : null) as T;
+    }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
@@ -158,6 +173,10 @@ class Protocol extends _isc.SerializationManager
       return (data as List)
               .map((e) => deserialize<_isnw6i87.OrderItem>(e))
               .toList()
+          as T;
+    }
+    if (t == List<_isqlmvr3.Order>) {
+      return (data as List).map((e) => deserialize<_isqlmvr3.Order>(e)).toList()
           as T;
     }
     if (t == List<_i1bk0u0y.Restaurant>) {
@@ -169,6 +188,12 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_ioug5jx1.MenuItem>) {
       return (data as List)
               .map((e) => deserialize<_ioug5jx1.MenuItem>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iiq4891w.UserAddress>) {
+      return (data as List)
+              .map((e) => deserialize<_iiq4891w.UserAddress>(e))
               .toList()
           as T;
     }
@@ -194,6 +219,7 @@ class Protocol extends _isc.SerializationManager
       _iobtpwkl.Restaurant => 'Restaurant',
       _iuc9bs97.RiderLocation => 'RiderLocation',
       _iczy18ft.AppUser => 'AppUser',
+      _ium25y8u.UserAddress => 'UserAddress',
       _ => null,
     };
   }
@@ -222,6 +248,8 @@ class Protocol extends _isc.SerializationManager
         return 'RiderLocation';
       case _iczy18ft.AppUser():
         return 'AppUser';
+      case _ium25y8u.UserAddress():
+        return 'UserAddress';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -264,6 +292,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'AppUser') {
       return deserialize<_iczy18ft.AppUser>(data['data']);
+    }
+    if (dataClassName == 'UserAddress') {
+      return deserialize<_ium25y8u.UserAddress>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({

@@ -13,6 +13,7 @@
 import 'package:kiko_server/src/generated/orders/order.dart' as _iwcaz536;
 import 'package:kiko_server/src/generated/orders/order_item.dart' as _icg5a3ix;
 import 'package:kiko_server/src/generated/users/app_user.dart' as _i1gakmdj;
+import 'package:kiko_server/src/generated/users/user_address.dart' as _ivm9z9rv;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -24,6 +25,7 @@ import '../greetings/greeting_endpoint.dart' as _il624ik7;
 import '../orders/order_endpoint.dart' as _iuf1spo6;
 import '../restaurants/restaurant_endpoint.dart' as _ikmt4xaw;
 import '../tracking/tracking_endpoint.dart' as _ij0gt579;
+import '../users/address_endpoint.dart' as _i9ic9ume;
 import '../users/auth_endpoint.dart' as _i7z8lvxo;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -73,6 +75,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'tracking',
+          null,
+        ),
+      'address': _i9ic9ume.AddressEndpoint()
+        ..initialize(
+          server,
+          'address',
           null,
         ),
       'auth': _i7z8lvxo.AuthEndpoint()
@@ -449,6 +457,44 @@ class Endpoints extends _is.EndpointDispatch {
                     params['orderId'],
                   ),
         ),
+        'getUserOrders': _is.MethodConnector(
+          name: 'getUserOrders',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['order'] as _iuf1spo6.OrderEndpoint).getUserOrders(
+                    session,
+                    params['userId'],
+                  ),
+        ),
+        'getOrderItems': _is.MethodConnector(
+          name: 'getOrderItems',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['order'] as _iuf1spo6.OrderEndpoint).getOrderItems(
+                    session,
+                    params['orderId'],
+                  ),
+        ),
         'updatePaymentStatus': _is.MethodConnector(
           name: 'updatePaymentStatus',
           params: {
@@ -467,6 +513,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'txnId': _is.ParameterDescription(
+              name: 'txnId',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -478,6 +529,38 @@ class Endpoints extends _is.EndpointDispatch {
                     params['orderId'],
                     params['isPaid'],
                     params['paymentMethod'],
+                    txnId: params['txnId'],
+                  ),
+        ),
+        'verifyRazorpayPayment': _is.MethodConnector(
+          name: 'verifyRazorpayPayment',
+          params: {
+            'orderId': _is.ParameterDescription(
+              name: 'orderId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'razorpayPaymentId': _is.ParameterDescription(
+              name: 'razorpayPaymentId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'razorpaySignature': _is.ParameterDescription(
+              name: 'razorpaySignature',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['order'] as _iuf1spo6.OrderEndpoint)
+                  .verifyRazorpayPayment(
+                    session,
+                    params['orderId'],
+                    params['razorpayPaymentId'],
+                    params['razorpaySignature'],
                   ),
         ),
         'submitRating': _is.MethodConnector(
@@ -583,6 +666,69 @@ class Endpoints extends _is.EndpointDispatch {
                   .trackOrder(
                     session,
                     params['orderId'],
+                  ),
+        ),
+      },
+    );
+    connectors['address'] = _is.EndpointConnector(
+      name: 'address',
+      endpoint: endpoints['address']!,
+      methodConnectors: {
+        'addAddress': _is.MethodConnector(
+          name: 'addAddress',
+          params: {
+            'address': _is.ParameterDescription(
+              name: 'address',
+              type: _is.getType<_ivm9z9rv.UserAddress>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['address'] as _i9ic9ume.AddressEndpoint)
+                  .addAddress(
+                    session,
+                    params['address'],
+                  ),
+        ),
+        'getUserAddresses': _is.MethodConnector(
+          name: 'getUserAddresses',
+          params: {
+            'userId': _is.ParameterDescription(
+              name: 'userId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['address'] as _i9ic9ume.AddressEndpoint)
+                  .getUserAddresses(
+                    session,
+                    params['userId'],
+                  ),
+        ),
+        'deleteAddress': _is.MethodConnector(
+          name: 'deleteAddress',
+          params: {
+            'addressId': _is.ParameterDescription(
+              name: 'addressId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['address'] as _i9ic9ume.AddressEndpoint)
+                  .deleteAddress(
+                    session,
+                    params['addressId'],
                   ),
         ),
       },

@@ -22,6 +22,7 @@ import 'package:kiko_client/src/protocol/restaurants/restaurant.dart'
 import 'package:kiko_client/src/protocol/tracking/rider_location.dart'
     as _i9le7nds;
 import 'package:kiko_client/src/protocol/users/app_user.dart' as _iwtocrl5;
+import 'package:kiko_client/src/protocol/users/user_address.dart' as _iiq4891w;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -399,17 +400,47 @@ class EndpointOrder extends _isc.EndpointRef {
         {'orderId': orderId},
       );
 
+  _ida.Future<List<_isqlmvr3.Order>> getUserOrders(int userId) =>
+      caller.callServerEndpoint<List<_isqlmvr3.Order>>(
+        'order',
+        'getUserOrders',
+        {'userId': userId},
+      );
+
+  _ida.Future<List<_isnw6i87.OrderItem>> getOrderItems(int orderId) =>
+      caller.callServerEndpoint<List<_isnw6i87.OrderItem>>(
+        'order',
+        'getOrderItems',
+        {'orderId': orderId},
+      );
+
   _ida.Future<_isqlmvr3.Order> updatePaymentStatus(
     int orderId,
     bool isPaid,
-    String paymentMethod,
-  ) => caller.callServerEndpoint<_isqlmvr3.Order>(
+    String paymentMethod, {
+    String? txnId,
+  }) => caller.callServerEndpoint<_isqlmvr3.Order>(
     'order',
     'updatePaymentStatus',
     {
       'orderId': orderId,
       'isPaid': isPaid,
       'paymentMethod': paymentMethod,
+      'txnId': txnId,
+    },
+  );
+
+  _ida.Future<bool> verifyRazorpayPayment(
+    int orderId,
+    String razorpayPaymentId,
+    String razorpaySignature,
+  ) => caller.callServerEndpoint<bool>(
+    'order',
+    'verifyRazorpayPayment',
+    {
+      'orderId': orderId,
+      'razorpayPaymentId': razorpayPaymentId,
+      'razorpaySignature': razorpaySignature,
     },
   );
 
@@ -469,6 +500,36 @@ class EndpointTracking extends _isc.EndpointRef {
         'trackOrder',
         {'orderId': orderId},
         {},
+      );
+}
+
+/// {@category Endpoint}
+class EndpointAddress extends _isc.EndpointRef {
+  EndpointAddress(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'address';
+
+  _ida.Future<_iiq4891w.UserAddress> addAddress(
+    _iiq4891w.UserAddress address,
+  ) => caller.callServerEndpoint<_iiq4891w.UserAddress>(
+    'address',
+    'addAddress',
+    {'address': address},
+  );
+
+  _ida.Future<List<_iiq4891w.UserAddress>> getUserAddresses(int userId) =>
+      caller.callServerEndpoint<List<_iiq4891w.UserAddress>>(
+        'address',
+        'getUserAddresses',
+        {'userId': userId},
+      );
+
+  _ida.Future<bool> deleteAddress(int addressId) =>
+      caller.callServerEndpoint<bool>(
+        'address',
+        'deleteAddress',
+        {'addressId': addressId},
       );
 }
 
@@ -538,6 +599,7 @@ class Client extends _isc.ServerpodClientShared {
     order = EndpointOrder(this);
     restaurant = EndpointRestaurant(this);
     tracking = EndpointTracking(this);
+    address = EndpointAddress(this);
     auth = EndpointAuth(this);
     modules = Modules(this);
   }
@@ -554,6 +616,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointTracking tracking;
 
+  late final EndpointAddress address;
+
   late final EndpointAuth auth;
 
   late final Modules modules;
@@ -566,6 +630,7 @@ class Client extends _isc.ServerpodClientShared {
     'order': order,
     'restaurant': restaurant,
     'tracking': tracking,
+    'address': address,
     'auth': auth,
   };
 

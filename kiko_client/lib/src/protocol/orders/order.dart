@@ -29,6 +29,8 @@ abstract class Order
     String? deliveryMode,
     this.scheduledTime,
     String? paymentMethod,
+    this.paymentTxnId,
+    this.fcmToken,
     bool? isPaid,
     required this.itemTotal,
     required this.discountTotal,
@@ -59,6 +61,8 @@ abstract class Order
     String? deliveryMode,
     DateTime? scheduledTime,
     String? paymentMethod,
+    String? paymentTxnId,
+    String? fcmToken,
     bool? isPaid,
     required double itemTotal,
     required double discountTotal,
@@ -95,6 +99,8 @@ abstract class Order
               jsonSerialization['scheduledTime'],
             ),
       paymentMethod: jsonSerialization['paymentMethod'] as String?,
+      paymentTxnId: jsonSerialization['paymentTxnId'] as String?,
+      fcmToken: jsonSerialization['fcmToken'] as String?,
       isPaid: jsonSerialization['isPaid'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['isPaid']),
@@ -138,6 +144,10 @@ abstract class Order
 
   String paymentMethod;
 
+  String? paymentTxnId;
+
+  String? fcmToken;
+
   bool isPaid;
 
   double itemTotal;
@@ -173,6 +183,8 @@ abstract class Order
     String? deliveryMode,
     DateTime? scheduledTime = const _isc.$UndefinedDateTime(),
     String? paymentMethod,
+    String? paymentTxnId,
+    String? fcmToken,
     bool? isPaid,
     double? itemTotal,
     double? discountTotal,
@@ -200,6 +212,8 @@ abstract class Order
       'deliveryMode': deliveryMode,
       if (scheduledTime != null) 'scheduledTime': scheduledTime?.toJson(),
       'paymentMethod': paymentMethod,
+      if (paymentTxnId != null) 'paymentTxnId': paymentTxnId,
+      if (fcmToken != null) 'fcmToken': fcmToken,
       'isPaid': isPaid,
       'itemTotal': itemTotal,
       'discountTotal': discountTotal,
@@ -229,6 +243,8 @@ abstract class Order
       'deliveryMode': deliveryMode,
       if (scheduledTime != null) 'scheduledTime': scheduledTime?.toJson(),
       'paymentMethod': paymentMethod,
+      if (paymentTxnId != null) 'paymentTxnId': paymentTxnId,
+      if (fcmToken != null) 'fcmToken': fcmToken,
       'isPaid': isPaid,
       'itemTotal': itemTotal,
       'discountTotal': discountTotal,
@@ -264,6 +280,8 @@ class _OrderImpl extends Order {
     String? deliveryMode,
     DateTime? scheduledTime,
     String? paymentMethod,
+    String? paymentTxnId,
+    String? fcmToken,
     bool? isPaid,
     required double itemTotal,
     required double discountTotal,
@@ -287,6 +305,8 @@ class _OrderImpl extends Order {
          deliveryMode: deliveryMode,
          scheduledTime: scheduledTime,
          paymentMethod: paymentMethod,
+         paymentTxnId: paymentTxnId,
+         fcmToken: fcmToken,
          isPaid: isPaid,
          itemTotal: itemTotal,
          discountTotal: discountTotal,
@@ -316,6 +336,8 @@ class _OrderImpl extends Order {
     String? deliveryMode,
     DateTime? scheduledTime = const _isc.$UndefinedDateTime(),
     String? paymentMethod,
+    Object? paymentTxnId = _Undefined,
+    Object? fcmToken = _Undefined,
     bool? isPaid,
     double? itemTotal,
     double? discountTotal,
@@ -345,6 +367,8 @@ class _OrderImpl extends Order {
           ? this.scheduledTime
           : scheduledTime,
       paymentMethod: paymentMethod ?? this.paymentMethod,
+      paymentTxnId: paymentTxnId is String? ? paymentTxnId : this.paymentTxnId,
+      fcmToken: fcmToken is String? ? fcmToken : this.fcmToken,
       isPaid: isPaid ?? this.isPaid,
       itemTotal: itemTotal ?? this.itemTotal,
       discountTotal: discountTotal ?? this.discountTotal,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kiko_client/kiko_client.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../controllers/cart_controller.dart';
 import '../main.dart'; // for client
 import 'tracking_screen.dart';
@@ -31,15 +32,83 @@ class PaymentScreen extends StatefulWidget {
 class _PaymentScreenState extends State<PaymentScreen> {
   String _selectedPayment = 'UPI';
   bool _isProcessing = false;
+  late Razorpay _razorpay;
+
+  @override
+  void initState() {
+    super.initState();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+  }
+
+  @override
+  void dispose() {
+    _razorpay.clear();
+    super.dispose();
+  }
+
+  void _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    // Razorpay Success
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Payment Successful: ${response.paymentId}')),
+    );
+    await _createOrderAndNavigate(isPaid: true, txnId: response.paymentId);
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    setState(() => _isProcessing = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Payment Failed: ${response.message}')),
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('External Wallet: ${response.walletName}')),
+    );
+  }
+
+  void _startRazorpayPayment() {
+    var options = {
+      'key': 'rzp_test_KikoDemoKey123', // Test API Key
+      'amount': (widget.totalAmount * 100).toInt(), // in paise
+      'name': 'Kiko Food Delivery',
+      'description': 'Food Order Checkout',
+      'prefill': {
+        'contact': '9876543210',
+        'email': 'customer@kiko.com'
+      },
+      'external': {
+        'wallets': ['paytm']
+      }
+    };
+
+    try {
+      _razorpay.open(options);
+    } catch (e) {
+      setState(() => _isProcessing = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error launching payment: $e')));
+    }
+  }
 
   Future<void> _confirmPayment() async {
     setState(() {
       _isProcessing = true;
     });
 
+    if (_selectedPayment == 'COD') {
+      await _createOrderAndNavigate(isPaid: false);
+    } else {
+      // Trigger Razorpay SDK Sheet for Online / UPI / Card Payments
+      _startRazorpayPayment();
+    }
+  }
+
+  Future<void> _createOrderAndNavigate({required bool isPaid, String? txnId}) async {
     try {
-      // Build order and order items
-      int restaurantId = 0; // Assume single restaurant for simple mock mapping
+      int restaurantId = 0;
       if (widget.cart.quantities.isNotEmpty) {
         restaurantId = widget.cart.getItem(widget.cart.quantities.keys.first).restaurantId;
       }
@@ -56,7 +125,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
         appliedCoupons: widget.appliedCoupons,
         deliveryMode: widget.deliveryMode,
         paymentMethod: _selectedPayment,
-        isPaid: _selectedPayment != 'COD',
+        paymentTxnId: txnId,
+        isPaid: isPaid,
         itemTotal: widget.cart.regularSubtotal,
         discountTotal: widget.cart.regularSubtotal - widget.cart.payableSubtotal,
         taxAndFees: 0.0,
@@ -156,7 +226,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
             onPressed: _confirmPayment,
             child: Text(
-              _selectedPayment == 'COD' ? 'Place Order (Pay on Delivery)' : 'Pay securely via $_selectedPayment',
+              _selectedPayment == 'COD' ? 'Place Order (Pay on Delivery)' : 'Pay ₹${widget.totalAmount.toInt()} securely via Razorpay',
               style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),

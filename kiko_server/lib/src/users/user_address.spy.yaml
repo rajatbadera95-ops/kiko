@@ -1,0 +1,9 @@
+class: UserAddress
+table: user_addresses
+fields:
+  userId: int, relation(parent=app_users)
+  label: String
+  address: String
+  latitude: double
+  longitude: double
+  isDefault: bool, default=false

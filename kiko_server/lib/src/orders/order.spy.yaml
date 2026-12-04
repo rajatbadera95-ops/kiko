@@ -13,6 +13,8 @@ fields:
   deliveryMode: String, default='NOW'
   scheduledTime: DateTime?
   paymentMethod: String, default='UPI'
+  paymentTxnId: String?
+  fcmToken: String?
   isPaid: bool, default=false
   itemTotal: double
   discountTotal: double

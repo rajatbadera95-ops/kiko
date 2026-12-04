@@ -1,13 +1,105 @@
 import 'package:flutter/material.dart';
+import 'package:kiko_client/kiko_client.dart';
+import '../../main.dart'; // for client
 import '../../controllers/cart_controller.dart';
 import '../auth_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final CartController cart;
   const ProfileScreen({super.key, required this.cart});
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  List<UserAddress> _addresses = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAddresses();
+  }
+
+  Future<void> _loadAddresses() async {
+    try {
+      final list = await client.address.getUserAddresses(1); // mock userId = 1
+      if (mounted) {
+        setState(() {
+          _addresses = list;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _showAddAddressDialog() async {
+    final labelController = TextEditingController();
+    final addressController = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Add Saved Address'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: labelController,
+                decoration: const InputDecoration(labelText: 'Label (e.g. Home, Work, Gym)'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: addressController,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Full Address'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF523B)),
+              onPressed: () async {
+                if (labelController.text.trim().isEmpty || addressController.text.trim().isEmpty) return;
+
+                final newAddr = UserAddress(
+                  userId: 1,
+                  label: labelController.text.trim(),
+                  address: addressController.text.trim(),
+                  latitude: 19.0596,
+                  longitude: 72.8295,
+                  isDefault: false,
+                );
+
+                await client.address.addAddress(newAddr);
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                _loadAddresses();
+              },
+              child: const Text('Save Address', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: Color(0xFFFF523B))),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F8),
       appBar: AppBar(
@@ -37,7 +129,6 @@ class ProfileScreen extends StatelessWidget {
             icon: const Icon(Icons.logout),
             label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             onPressed: () {
-              // Sign out logic (e.g. FirebaseAuth.instance.signOut())
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const AuthScreen()),
                 (route) => false,
@@ -87,9 +178,9 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _buildKikoClubCard() {
     return ListenableBuilder(
-      listenable: cart,
+      listenable: widget.cart,
       builder: (context, _) {
-        final isMember = cart.isMember;
+        final isMember = widget.cart.isMember;
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -148,30 +239,40 @@ class ProfileScreen extends StatelessWidget {
             children: [
               const Text('Saved Addresses', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               TextButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add New'),
+                onPressed: _showAddAddressDialog,
+                icon: const Icon(Icons.add, size: 16, color: Color(0xFFFF523B)),
+                label: const Text('Add New', style: TextStyle(color: Color(0xFFFF523B))),
               )
             ],
           ),
           const Divider(),
-          _addressTile('Home', '42, Galaxy Apartments, Bandra West, Mumbai, 400050', Icons.home),
-          const Divider(),
-          _addressTile('Work', 'WeWork BKC, C-20, G Block, BKC, Mumbai, 400051', Icons.work),
+          ..._addresses.map((addr) => Column(
+            children: [
+              _addressTile(addr),
+              const Divider(),
+            ],
+          )),
         ],
       ),
     );
   }
 
-  Widget _addressTile(String title, String subtitle, IconData icon) {
+  Widget _addressTile(UserAddress addr) {
+    IconData icon = Icons.location_on;
+    if (addr.label.toLowerCase().contains('home')) icon = Icons.home;
+    if (addr.label.toLowerCase().contains('work')) icon = Icons.work;
+
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: Colors.grey[700]),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+      leading: Icon(icon, color: const Color(0xFFFF523B)),
+      title: Text(addr.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(addr.address, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       trailing: IconButton(
-        icon: const Icon(Icons.more_vert),
-        onPressed: () {},
+        icon: const Icon(Icons.delete_outline, color: Colors.grey),
+        onPressed: () async {
+          await client.address.deleteAddress(addr.id!);
+          _loadAddresses();
+        },
       ),
     );
   }

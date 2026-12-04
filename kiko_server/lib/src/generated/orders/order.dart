@@ -29,6 +29,8 @@ abstract class Order implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? deliveryMode,
     this.scheduledTime,
     String? paymentMethod,
+    this.paymentTxnId,
+    this.fcmToken,
     bool? isPaid,
     required this.itemTotal,
     required this.discountTotal,
@@ -59,6 +61,8 @@ abstract class Order implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? deliveryMode,
     DateTime? scheduledTime,
     String? paymentMethod,
+    String? paymentTxnId,
+    String? fcmToken,
     bool? isPaid,
     required double itemTotal,
     required double discountTotal,
@@ -95,6 +99,8 @@ abstract class Order implements _is.TableRow<int?>, _is.ProtocolSerialization {
               jsonSerialization['scheduledTime'],
             ),
       paymentMethod: jsonSerialization['paymentMethod'] as String?,
+      paymentTxnId: jsonSerialization['paymentTxnId'] as String?,
+      fcmToken: jsonSerialization['fcmToken'] as String?,
       isPaid: jsonSerialization['isPaid'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['isPaid']),
@@ -140,6 +146,10 @@ abstract class Order implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   String paymentMethod;
 
+  String? paymentTxnId;
+
+  String? fcmToken;
+
   bool isPaid;
 
   double itemTotal;
@@ -178,6 +188,8 @@ abstract class Order implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? deliveryMode,
     DateTime? scheduledTime = const _is.$UndefinedDateTime(),
     String? paymentMethod,
+    String? paymentTxnId,
+    String? fcmToken,
     bool? isPaid,
     double? itemTotal,
     double? discountTotal,
@@ -205,6 +217,8 @@ abstract class Order implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'deliveryMode': deliveryMode,
       if (scheduledTime != null) 'scheduledTime': scheduledTime?.toJson(),
       'paymentMethod': paymentMethod,
+      if (paymentTxnId != null) 'paymentTxnId': paymentTxnId,
+      if (fcmToken != null) 'fcmToken': fcmToken,
       'isPaid': isPaid,
       'itemTotal': itemTotal,
       'discountTotal': discountTotal,
@@ -234,6 +248,8 @@ abstract class Order implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'deliveryMode': deliveryMode,
       if (scheduledTime != null) 'scheduledTime': scheduledTime?.toJson(),
       'paymentMethod': paymentMethod,
+      if (paymentTxnId != null) 'paymentTxnId': paymentTxnId,
+      if (fcmToken != null) 'fcmToken': fcmToken,
       'isPaid': isPaid,
       'itemTotal': itemTotal,
       'discountTotal': discountTotal,
@@ -291,6 +307,8 @@ class _OrderImpl extends Order {
     String? deliveryMode,
     DateTime? scheduledTime,
     String? paymentMethod,
+    String? paymentTxnId,
+    String? fcmToken,
     bool? isPaid,
     required double itemTotal,
     required double discountTotal,
@@ -314,6 +332,8 @@ class _OrderImpl extends Order {
          deliveryMode: deliveryMode,
          scheduledTime: scheduledTime,
          paymentMethod: paymentMethod,
+         paymentTxnId: paymentTxnId,
+         fcmToken: fcmToken,
          isPaid: isPaid,
          itemTotal: itemTotal,
          discountTotal: discountTotal,
@@ -343,6 +363,8 @@ class _OrderImpl extends Order {
     String? deliveryMode,
     DateTime? scheduledTime = const _is.$UndefinedDateTime(),
     String? paymentMethod,
+    Object? paymentTxnId = _Undefined,
+    Object? fcmToken = _Undefined,
     bool? isPaid,
     double? itemTotal,
     double? discountTotal,
@@ -372,6 +394,8 @@ class _OrderImpl extends Order {
           ? this.scheduledTime
           : scheduledTime,
       paymentMethod: paymentMethod ?? this.paymentMethod,
+      paymentTxnId: paymentTxnId is String? ? paymentTxnId : this.paymentTxnId,
+      fcmToken: fcmToken is String? ? fcmToken : this.fcmToken,
       isPaid: isPaid ?? this.isPaid,
       itemTotal: itemTotal ?? this.itemTotal,
       discountTotal: discountTotal ?? this.discountTotal,
@@ -454,6 +478,17 @@ class OrderUpdateTable extends _is.UpdateTable<OrderTable> {
         table.paymentMethod,
         value,
       );
+
+  _is.ColumnValue<String, String> paymentTxnId(String? value) =>
+      _is.ColumnValue(
+        table.paymentTxnId,
+        value,
+      );
+
+  _is.ColumnValue<String, String> fcmToken(String? value) => _is.ColumnValue(
+    table.fcmToken,
+    value,
+  );
 
   _is.ColumnValue<bool, bool> isPaid(bool value) => _is.ColumnValue(
     table.isPaid,
@@ -557,6 +592,14 @@ class OrderTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    paymentTxnId = _is.ColumnString(
+      'paymentTxnId',
+      this,
+    );
+    fcmToken = _is.ColumnString(
+      'fcmToken',
+      this,
+    );
     isPaid = _is.ColumnBool(
       'isPaid',
       this,
@@ -623,6 +666,10 @@ class OrderTable extends _is.Table<int?> {
 
   late final _is.ColumnString paymentMethod;
 
+  late final _is.ColumnString paymentTxnId;
+
+  late final _is.ColumnString fcmToken;
+
   late final _is.ColumnBool isPaid;
 
   late final _is.ColumnDouble itemTotal;
@@ -656,6 +703,8 @@ class OrderTable extends _is.Table<int?> {
     deliveryMode,
     scheduledTime,
     paymentMethod,
+    paymentTxnId,
+    fcmToken,
     isPaid,
     itemTotal,
     discountTotal,

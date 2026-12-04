@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kiko_client/kiko_client.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import '../main.dart'; // for client
 import 'dart:async';
 
@@ -23,26 +24,72 @@ class _TrackingScreenState extends State<TrackingScreen> {
   bool _hasPaidOnline = false;
   RiderLocation? _lastLocation;
   StreamSubscription<RiderLocation>? _subscription;
+  String? _lastStatus;
 
   @override
   void initState() {
     super.initState();
     _hasPaidOnline = !widget.isCOD;
+    _setupFcmNotifications();
     _subscribeToTracking();
+  }
+
+  void _setupFcmNotifications() async {
+    try {
+      FirebaseMessaging messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
+
+      // Listen for incoming FCM push notifications in foreground
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (mounted && message.notification != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.notifications_active, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${message.notification!.title}: ${message.notification!.body}')),
+                ],
+              ),
+              backgroundColor: const Color(0xFFFF523B),
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+      });
+    } catch (e) {
+      // Firebase messaging fallback
+    }
   }
 
   void _subscribeToTracking() {
     final stream = client.tracking.trackOrder(widget.orderId);
     _subscription = stream.listen((loc) {
       if (mounted) {
+        if (_lastStatus != loc.status) {
+          _lastStatus = loc.status;
+          _showInAppStatusNotification(loc.status);
+        }
+
         setState(() {
           _lastLocation = loc;
         });
+
         if (loc.status == 'Delivered') {
           _showRatingBottomSheet();
         }
       }
     });
+  }
+
+  void _showInAppStatusNotification(String status) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Order Status Update: $status'),
+        backgroundColor: const Color(0xFF16A34A),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
@@ -120,7 +167,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         try {
                           await client.order.submitRating(widget.orderId, rating);
                         } catch(e) {
-                          // Ignore rating submit error for now
+                          // Ignore rating error
                         }
                         if (!context.mounted) return;
                         Navigator.pop(context); // Close sheet
@@ -190,9 +237,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     bottom: 40,
                     child: Icon(Icons.home, size: 40, color: Colors.grey[700]),
                   ),
-                  // Animated Rider Icon
                   Positioned(
-                    top: 90.0 + (progress * 250.0), // rough simulation of movement bounds
+                    top: 90.0 + (progress * 250.0),
                     child: const CircleAvatar(
                       backgroundColor: Colors.white,
                       child: Icon(Icons.delivery_dining, color: Color(0xFFFF523B)),
@@ -231,7 +277,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 _buildStepper(currentStep),
                 const Divider(height: 32),
 
-                // Rider Info
                 if (currentStep >= 2) ...[
                   Row(
                     children: [
@@ -259,7 +304,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                // Payment Status & COD Online Payment
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [

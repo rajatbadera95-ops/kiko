@@ -11,11 +11,13 @@
 // ignore_for_file: dead_code, unnecessary_type_check
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:kiko_server/src/generated/orders/order.dart' as _iwcaz536;
 import 'package:kiko_server/src/generated/orders/order_item.dart' as _icg5a3ix;
 import 'package:kiko_server/src/generated/restaurants/menu_item.dart'
     as _iaudc2m7;
 import 'package:kiko_server/src/generated/restaurants/restaurant.dart'
     as _isgwdglp;
+import 'package:kiko_server/src/generated/users/user_address.dart' as _ivm9z9rv;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
@@ -29,6 +31,7 @@ import 'restaurants/menu_item.dart' as _ihbe9dd1;
 import 'restaurants/restaurant.dart' as _iobtpwkl;
 import 'tracking/rider_location.dart' as _iuc9bs97;
 import 'users/app_user.dart' as _iczy18ft;
+import 'users/user_address.dart' as _ium25y8u;
 export 'greetings/greeting.dart';
 export 'orders/order.dart';
 export 'orders/order_item.dart';
@@ -36,6 +39,7 @@ export 'restaurants/menu_item.dart';
 export 'restaurants/restaurant.dart';
 export 'tracking/rider_location.dart';
 export 'users/app_user.dart';
+export 'users/user_address.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -57,6 +61,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iobtpwkl.Restaurant>,
           _is.getType<_iuc9bs97.RiderLocation>,
           _is.getType<_iczy18ft.AppUser>,
+          _is.getType<_ium25y8u.UserAddress>,
           _is.getType<_izw8z7ou.Greeting?>,
           _is.getType<_ia2sbmwd.Order?>,
           _is.getType<_is46w9g4.OrderItem?>,
@@ -64,10 +69,13 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iobtpwkl.Restaurant?>,
           _is.getType<_iuc9bs97.RiderLocation?>,
           _is.getType<_iczy18ft.AppUser?>,
+          _is.getType<_ium25y8u.UserAddress?>,
           _is.getType<List<String>>,
           _is.getType<List<_icg5a3ix.OrderItem>>,
+          _is.getType<List<_iwcaz536.Order>>,
           _is.getType<List<_isgwdglp.Restaurant>>,
           _is.getType<List<_iaudc2m7.MenuItem>>,
+          _is.getType<List<_ivm9z9rv.UserAddress>>,
         ],
         modules: const [
           _iais.Protocol.new,
@@ -82,6 +90,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'Restaurant',
           'RiderLocation',
           'AppUser',
+          'UserAddress',
         ],
       );
 
@@ -432,6 +441,18 @@ class Protocol extends _is.DatabaseSerializationManager
           columnDefault: '\'UPI\'',
         ),
         _isp.ColumnDefinition(
+          name: 'paymentTxnId',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'fcmToken',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
           name: 'isPaid',
           columnType: _isp.ColumnType.boolean,
           isNullable: false,
@@ -605,6 +626,72 @@ class Protocol extends _is.DatabaseSerializationManager
       indexes: [],
       managed: true,
     ),
+    _isp.TableDefinition(
+      name: 'user_addresses',
+      dartName: 'UserAddress',
+      schema: 'public',
+      module: 'kiko',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'userId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'label',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'address',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'latitude',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'longitude',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'isDefault',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'user_addresses_fk_0',
+          columns: ['userId'],
+          referenceTable: 'app_users',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.noAction,
+          matchType: null,
+        ),
+      ],
+      indexes: [],
+      managed: true,
+    ),
   ];
 
   static String? getClassNameFromObjectJson(dynamic data) =>
@@ -652,6 +739,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iczy18ft.AppUser) {
       return _iczy18ft.AppUser.fromJson(data) as T;
     }
+    if (t == _ium25y8u.UserAddress) {
+      return _ium25y8u.UserAddress.fromJson(data) as T;
+    }
     if (t == _is.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
     }
@@ -674,6 +764,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_iczy18ft.AppUser?>()) {
       return (data != null ? _iczy18ft.AppUser.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_ium25y8u.UserAddress?>()) {
+      return (data != null ? _ium25y8u.UserAddress.fromJson(data) : null) as T;
+    }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
@@ -681,6 +774,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data as List)
               .map((e) => deserialize<_icg5a3ix.OrderItem>(e))
               .toList()
+          as T;
+    }
+    if (t == List<_iwcaz536.Order>) {
+      return (data as List).map((e) => deserialize<_iwcaz536.Order>(e)).toList()
           as T;
     }
     if (t == List<_isgwdglp.Restaurant>) {
@@ -692,6 +789,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_iaudc2m7.MenuItem>) {
       return (data as List)
               .map((e) => deserialize<_iaudc2m7.MenuItem>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ivm9z9rv.UserAddress>) {
+      return (data as List)
+              .map((e) => deserialize<_ivm9z9rv.UserAddress>(e))
               .toList()
           as T;
     }
@@ -717,6 +820,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _iobtpwkl.Restaurant => 'Restaurant',
       _iuc9bs97.RiderLocation => 'RiderLocation',
       _iczy18ft.AppUser => 'AppUser',
+      _ium25y8u.UserAddress => 'UserAddress',
       _ => null,
     };
   }
@@ -745,6 +849,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RiderLocation';
       case _iczy18ft.AppUser():
         return 'AppUser';
+      case _ium25y8u.UserAddress():
+        return 'UserAddress';
     }
     className = _iais.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -791,6 +897,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'AppUser') {
       return deserialize<_iczy18ft.AppUser>(data['data']);
+    }
+    if (dataClassName == 'UserAddress') {
+      return deserialize<_ium25y8u.UserAddress>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iais.Protocol().deserializeByClassName({
@@ -849,6 +958,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _iobtpwkl.Restaurant.t;
       case _iczy18ft.AppUser:
         return _iczy18ft.AppUser.t;
+      case _ium25y8u.UserAddress:
+        return _ium25y8u.UserAddress.t;
     }
     return null;
   }
