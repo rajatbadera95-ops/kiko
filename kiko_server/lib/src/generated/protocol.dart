@@ -75,6 +75,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_iwcaz536.Order>>,
           _is.getType<List<_isgwdglp.Restaurant>>,
           _is.getType<List<_iaudc2m7.MenuItem>>,
+          _is.getType<Map<String, double>>,
           _is.getType<List<_ivm9z9rv.UserAddress>>,
         ],
         modules: const [
@@ -790,6 +791,12 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data as List)
               .map((e) => deserialize<_iaudc2m7.MenuItem>(e))
               .toList()
+          as T;
+    }
+    if (t == Map<String, double>) {
+      return (data as Map).map(
+            (k, v) => MapEntry(deserialize<String>(k), deserialize<double>(v)),
+          )
           as T;
     }
     if (t == List<_ivm9z9rv.UserAddress>) {

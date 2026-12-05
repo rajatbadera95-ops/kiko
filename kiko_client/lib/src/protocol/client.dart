@@ -482,6 +482,21 @@ class EndpointRestaurant extends _isc.EndpointRef {
         'getMenuItems',
         {'restaurantId': restaurantId},
       );
+
+  /// Calculates dynamic road delivery fee and ETA based on user coordinates & restaurant hub
+  _ida.Future<Map<String, double>> calculateDeliveryEstimate(
+    double userLat,
+    double userLng,
+    int restaurantId,
+  ) => caller.callServerEndpoint<Map<String, double>>(
+    'restaurant',
+    'calculateDeliveryEstimate',
+    {
+      'userLat': userLat,
+      'userLng': userLng,
+      'restaurantId': restaurantId,
+    },
+  );
 }
 
 /// {@category Endpoint}

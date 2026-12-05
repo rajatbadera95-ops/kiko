@@ -640,6 +640,38 @@ class Endpoints extends _is.EndpointDispatch {
                         params['restaurantId'],
                       ),
         ),
+        'calculateDeliveryEstimate': _is.MethodConnector(
+          name: 'calculateDeliveryEstimate',
+          params: {
+            'userLat': _is.ParameterDescription(
+              name: 'userLat',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'userLng': _is.ParameterDescription(
+              name: 'userLng',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'restaurantId': _is.ParameterDescription(
+              name: 'restaurantId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['restaurant'] as _ikmt4xaw.RestaurantEndpoint)
+                      .calculateDeliveryEstimate(
+                        session,
+                        params['userLat'],
+                        params['userLng'],
+                        params['restaurantId'],
+                      ),
+        ),
       },
     );
     connectors['tracking'] = _is.EndpointConnector(

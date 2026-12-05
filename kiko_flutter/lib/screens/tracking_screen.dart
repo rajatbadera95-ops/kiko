@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:kiko_client/kiko_client.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../main.dart'; // for client
@@ -26,12 +27,32 @@ class _TrackingScreenState extends State<TrackingScreen> {
   StreamSubscription<RiderLocation>? _subscription;
   String? _lastStatus;
 
+  GoogleMapController? _mapController;
+  int _cancelSecondsLeft = 60;
+  Timer? _cancelTimer;
+  bool _isCancelled = false;
+
   @override
   void initState() {
     super.initState();
     _hasPaidOnline = !widget.isCOD;
     _setupFcmNotifications();
     _subscribeToTracking();
+    _startCancelTimer();
+  }
+
+  void _startCancelTimer() {
+    _cancelTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_cancelSecondsLeft > 0) {
+        if (mounted) {
+          setState(() {
+            _cancelSecondsLeft--;
+          });
+        }
+      } else {
+        timer.cancel();
+      }
+    });
   }
 
   void _setupFcmNotifications() async {
@@ -39,7 +60,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
       FirebaseMessaging messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
 
-      // Listen for incoming FCM push notifications in foreground
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         if (mounted && message.notification != null) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -58,7 +78,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
         }
       });
     } catch (e) {
-      // Firebase messaging fallback
+      // Fallback
     }
   }
 
@@ -74,6 +94,12 @@ class _TrackingScreenState extends State<TrackingScreen> {
         setState(() {
           _lastLocation = loc;
         });
+
+        if (_mapController != null && loc.lat != 0) {
+          _mapController!.animateCamera(
+            CameraUpdate.newLatLng(LatLng(loc.lat, loc.lng)),
+          );
+        }
 
         if (loc.status == 'Delivered') {
           _showRatingBottomSheet();
@@ -92,9 +118,74 @@ class _TrackingScreenState extends State<TrackingScreen> {
     );
   }
 
+  void _cancelOrder() {
+    setState(() {
+      _isCancelled = true;
+    });
+    _subscription?.cancel();
+    _cancelTimer?.cancel();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Order Cancelled'),
+        content: const Text('Your order has been cancelled. Any payment made will be refunded to your source account within 2-3 business days.'),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF523B)),
+            onPressed: () {
+              Navigator.pop(context); // Close Dialog
+              Navigator.pop(context); // Go back Home
+            },
+            child: const Text('OK', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCustomerSupportSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Kiko Support & Help', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.chat_bubble_outline, color: Color(0xFFFF523B)),
+              title: const Text('Live Support Chat'),
+              subtitle: const Text('Chat with an agent for missing items or delays'),
+              onTap: () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Connecting to live support agent...')),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.phone_outlined, color: Color(0xFF16A34A)),
+              title: const Text('Call Restaurant'),
+              subtitle: const Text('Direct hotline to kitchen manager'),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _subscription?.cancel();
+    _cancelTimer?.cancel();
     super.dispose();
   }
 
@@ -167,7 +258,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                         try {
                           await client.order.submitRating(widget.orderId, rating);
                         } catch(e) {
-                          // Ignore rating error
+                          // Ignore
                         }
                         if (!context.mounted) return;
                         Navigator.pop(context); // Close sheet
@@ -194,8 +285,45 @@ class _TrackingScreenState extends State<TrackingScreen> {
       else if (_lastLocation!.status == 'Delivered') currentStep = 3;
     }
 
-    double progress = _lastLocation?.progress ?? 0.0;
+    double riderLat = _lastLocation?.lat ?? 19.0496;
+    double riderLng = _lastLocation?.lng ?? 72.8195;
+    double destLat = 19.0596;
+    double destLng = 72.8295;
     int eta = _lastLocation?.etaMins ?? 30;
+
+    final LatLng riderPos = LatLng(riderLat, riderLng);
+    final LatLng destPos = LatLng(destLat, destLng);
+    final LatLng restPos = LatLng(19.0396, 72.8095);
+
+    final Set<Marker> markers = {
+      Marker(
+        markerId: const MarkerId('restaurant'),
+        position: restPos,
+        infoWindow: const InfoWindow(title: 'Kitchen Hub'),
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+      ),
+      Marker(
+        markerId: const MarkerId('destination'),
+        position: destPos,
+        infoWindow: const InfoWindow(title: 'Delivery Address'),
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+      ),
+      Marker(
+        markerId: const MarkerId('rider'),
+        position: riderPos,
+        infoWindow: const InfoWindow(title: 'Delivery Rider'),
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+      ),
+    };
+
+    final Set<Polyline> polylines = {
+      Polyline(
+        polylineId: const PolylineId('rider_route'),
+        points: [restPos, riderPos, destPos],
+        color: const Color(0xFFFF523B),
+        width: 4,
+      ),
+    };
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -204,48 +332,58 @@ class _TrackingScreenState extends State<TrackingScreen> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.help_outline, color: Color(0xFFFF523B)),
+            onPressed: _showCustomerSupportSheet,
+          )
+        ],
       ),
       body: Column(
         children: [
-          // Dotted-Line Route Map Visualization
+          // Interactive Google Map
           Expanded(
-            child: Container(
-              color: Colors.grey[200],
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
+            child: Stack(
+              children: [
+                GoogleMap(
+                  initialCameraPosition: CameraPosition(target: destPos, zoom: 13.5),
+                  markers: markers,
+                  polylines: polylines,
+                  onMapCreated: (controller) => _mapController = controller,
+                  myLocationButtonEnabled: false,
+                  zoomControlsEnabled: false,
+                ),
+                if (_cancelSecondsLeft > 0 && !_isCancelled)
                   Positioned(
-                    top: 40,
-                    child: Icon(Icons.store, size: 40, color: Colors.grey[700]),
-                  ),
-                  Positioned(
-                    top: 90,
-                    bottom: 90,
-                    child: Column(
-                      children: List.generate(
-                        20,
-                        (index) => Expanded(
-                          child: Container(
-                            width: 3,
-                            color: index % 2 == 0 ? const Color(0xFFFF523B) : Colors.transparent,
+                    top: 16,
+                    left: 16,
+                    right: 16,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.timer_outlined, color: Colors.amber),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Cancel window: ${_cancelSecondsLeft}s left',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
                           ),
-                        ),
+                          TextButton(
+                            onPressed: _cancelOrder,
+                            child: const Text('Cancel Order', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  Positioned(
-                    bottom: 40,
-                    child: Icon(Icons.home, size: 40, color: Colors.grey[700]),
-                  ),
-                  Positioned(
-                    top: 90.0 + (progress * 250.0),
-                    child: const CircleAvatar(
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.delivery_dining, color: Color(0xFFFF523B)),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
 

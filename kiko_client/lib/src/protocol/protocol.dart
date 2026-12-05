@@ -75,6 +75,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_isqlmvr3.Order>>,
           _isc.getType<List<_i1bk0u0y.Restaurant>>,
           _isc.getType<List<_ioug5jx1.MenuItem>>,
+          _isc.getType<Map<String, double>>,
           _isc.getType<List<_iiq4891w.UserAddress>>,
         ],
         modules: const [
@@ -189,6 +190,12 @@ class Protocol extends _isc.SerializationManager
       return (data as List)
               .map((e) => deserialize<_ioug5jx1.MenuItem>(e))
               .toList()
+          as T;
+    }
+    if (t == Map<String, double>) {
+      return (data as Map).map(
+            (k, v) => MapEntry(deserialize<String>(k), deserialize<double>(v)),
+          )
           as T;
     }
     if (t == List<_iiq4891w.UserAddress>) {

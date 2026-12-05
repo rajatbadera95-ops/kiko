@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kiko_client/kiko_client.dart';
 import '../controllers/cart_controller.dart';
+import '../main.dart'; // for client
 import 'payment_screen.dart';
 
 class CartScreen extends StatefulWidget {
@@ -17,12 +18,56 @@ class _CartScreenState extends State<CartScreen> {
   final TextEditingController _chefSuggestionController = TextEditingController();
 
   String _deliveryMode = 'NOW';
-  DateTime? _scheduledTime;
-
   int _donationAmount = 0;
 
   final List<String> _appliedCoupons = [];
   final TextEditingController _couponController = TextEditingController();
+
+  List<UserAddress> _savedAddresses = [];
+  UserAddress? _selectedAddress;
+  bool _isLoadingAddresses = true;
+
+  double _calculatedDeliveryFee = 49.0;
+  int _estimatedEtaMins = 30;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAddressesAndEstimates();
+  }
+
+  Future<void> _loadAddressesAndEstimates() async {
+    try {
+      final list = await client.address.getUserAddresses(1); // mock userId = 1
+      UserAddress? selected = list.isNotEmpty ? list.firstWhere((a) => a.isDefault, orElse: () => list.first) : null;
+
+      double fee = 49.0;
+      int eta = 30;
+
+      if (widget.cart.quantities.isNotEmpty && selected != null) {
+        final restaurantId = widget.cart.getItem(widget.cart.quantities.keys.first).restaurantId;
+        final estimate = await client.restaurant.calculateDeliveryEstimate(
+          selected.latitude,
+          selected.longitude,
+          restaurantId,
+        );
+        fee = estimate['deliveryFee'] ?? 49.0;
+        eta = (estimate['etaMins'] ?? 30.0).toInt();
+      }
+
+      if (mounted) {
+        setState(() {
+          _savedAddresses = list;
+          _selectedAddress = selected;
+          _calculatedDeliveryFee = fee;
+          _estimatedEtaMins = eta;
+          _isLoadingAddresses = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoadingAddresses = false);
+    }
+  }
 
   void _applyCoupon() {
     final code = _couponController.text.trim().toUpperCase();
@@ -85,7 +130,7 @@ class _CartScreenState extends State<CartScreen> {
           if (i == 1) totalDiscount += 20;
         }
 
-        final deliveryFee = widget.cart.isMember ? 0.0 : 49.0;
+        final deliveryFee = widget.cart.isMember ? 0.0 : _calculatedDeliveryFee;
         final packagingFee = 15.0;
         final gst = (itemTotal - totalDiscount) > 0 ? (itemTotal - totalDiscount) * 0.05 : 0.0;
 
@@ -104,6 +149,8 @@ class _CartScreenState extends State<CartScreen> {
               : ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              _buildAddressSelector(),
+              const SizedBox(height: 16),
               _buildDeliveryHeader(),
               const SizedBox(height: 16),
               ...groupedItems.entries.map((group) {
@@ -147,6 +194,53 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  Widget _buildAddressSelector() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.location_on, color: Color(0xFFFF523B)),
+                  SizedBox(width: 8),
+                  Text('Delivering To', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                ],
+              ),
+              if (_savedAddresses.isNotEmpty)
+                DropdownButtonHideUnderline(
+                  child: DropdownButton<UserAddress>(
+                    value: _selectedAddress,
+                    items: _savedAddresses.map((a) {
+                      return DropdownMenuItem<UserAddress>(
+                        value: a,
+                        child: Text(a.label, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFF523B))),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _selectedAddress = val);
+                        _loadAddressesAndEstimates();
+                      }
+                    },
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _selectedAddress?.address ?? 'Detecting location...',
+            style: const TextStyle(color: Colors.black87, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildDeliveryHeader() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -154,11 +248,20 @@ class _CartScreenState extends State<CartScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(Icons.timer_outlined, color: Colors.black87),
-              SizedBox(width: 8),
-              Text('Delivery Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Row(
+                children: [
+                  Icon(Icons.timer_outlined, color: Colors.black87),
+                  SizedBox(width: 8),
+                  Text('Delivery Schedule', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                ],
+              ),
+              Text(
+                'ETA: ~$_estimatedEtaMins Mins',
+                style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -166,7 +269,7 @@ class _CartScreenState extends State<CartScreen> {
             children: [
               Expanded(
                 child: RadioListTile<String>(
-                  title: const Text('Deliver Now\n(~30 mins)'),
+                  title: const Text('Deliver Now'),
                   value: 'NOW',
                   groupValue: _deliveryMode,
                   onChanged: (v) => setState(() => _deliveryMode = v!),
@@ -176,7 +279,7 @@ class _CartScreenState extends State<CartScreen> {
               ),
               Expanded(
                 child: RadioListTile<String>(
-                  title: const Text('Schedule\nDelivery'),
+                  title: const Text('Schedule'),
                   value: 'SCHEDULED',
                   groupValue: _deliveryMode,
                   onChanged: (v) {
@@ -194,7 +297,6 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildBrandGroup(int brandId, List<MapEntry<int, int>> items) {
-    // In a real scenario we'd fetch the restaurant name here. We just use "Restaurant" as mock
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -202,7 +304,7 @@ class _CartScreenState extends State<CartScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Restaurant Items', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const Text('Order Items', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const Divider(),
           ...items.map((entry) {
             final dish = widget.cart.getItem(entry.key);
@@ -373,7 +475,7 @@ class _CartScreenState extends State<CartScreen> {
           if (totalDiscount > 0)
             _billRow('Total Discount', '- ₹${totalDiscount.toInt()}', color: const Color(0xFF16A34A)),
           _billRow('Packaging Charges', '₹${packaging.toInt()}'),
-          _billRow('Delivery Fee', delivery == 0 ? 'FREE' : '₹${delivery.toInt()}', color: delivery == 0 ? const Color(0xFF16A34A) : null),
+          _billRow('Live Distance Delivery Fee', delivery == 0 ? 'FREE (Club)' : '₹${delivery.toInt()}', color: delivery == 0 ? const Color(0xFF16A34A) : null),
           _billRow('Taxes (GST 5%)', '₹${gst.toInt()}'),
           if (_donationAmount > 0)
             _billRow('Donation', '₹$_donationAmount'),

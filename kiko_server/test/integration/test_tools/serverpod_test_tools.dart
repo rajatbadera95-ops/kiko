@@ -1039,6 +1039,43 @@ class _RestaurantEndpoint {
       }
     });
   }
+
+  _ida.Future<Map<String, double>> calculateDeliveryEstimate(
+    _ist.TestSessionBuilder sessionBuilder,
+    double userLat,
+    double userLng,
+    int restaurantId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'restaurant',
+            method: 'calculateDeliveryEstimate',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'restaurant',
+          methodName: 'calculateDeliveryEstimate',
+          parameters: _ist.testObjectToJson({
+            'userLat': userLat,
+            'userLng': userLng,
+            'restaurantId': restaurantId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<Map<String, double>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
 }
 
 class _TrackingEndpoint {

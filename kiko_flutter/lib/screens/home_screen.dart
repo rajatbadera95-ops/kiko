@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:kiko_client/kiko_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../main.dart'; // for client
 import '../controllers/cart_controller.dart';
-import '../models/mock_data.dart' show kMockCategories, kMockOffers, FoodCategory;
+import '../models/mock_data.dart' show kMockCategories, kMockOffers;
 import 'cart_screen.dart';
 import 'category_restaurants_screen.dart';
 import 'hotel_detail_screen.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
 
 class HomeScreen extends StatefulWidget {
   final CartController cart;
@@ -25,10 +25,31 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = true;
   String _currentAddress = 'Detecting location...';
 
+  List<String> _recentSearches = [];
+  final Set<int> _favoriteRestaurantIds = {};
+
   @override
   void initState() {
     super.initState();
     _loadData();
+    _loadRecentSearches();
+  }
+
+  Future<void> _loadRecentSearches() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _recentSearches = prefs.getStringList('recent_searches') ?? ['Pizza', 'Biryani', 'Thali'];
+    });
+  }
+
+  Future<void> _saveSearchQuery(String q) async {
+    if (q.trim().isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!_recentSearches.contains(q)) {
+      _recentSearches.insert(0, q);
+      if (_recentSearches.length > 5) _recentSearches.removeLast();
+      await prefs.setStringList('recent_searches', _recentSearches);
+    }
   }
 
   Future<void> _loadData() async {
@@ -45,14 +66,9 @@ class _HomeScreenState extends State<HomeScreen> {
         Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
         lat = position.latitude;
         lng = position.longitude;
-
-        try {
-          _currentAddress = 'Lat: ${lat.toStringAsFixed(2)}, Lng: ${lng.toStringAsFixed(2)}';
-        } catch (e) {
-          _currentAddress = 'Current GPS Location';
-        }
+        _currentAddress = 'Lat: ${lat.toStringAsFixed(2)}, Lng: ${lng.toStringAsFixed(2)}';
       } else {
-        _currentAddress = 'Default Location (Bandra)';
+        _currentAddress = 'Bandra West, Mumbai';
       }
 
       final res = await client.restaurant.getNearbyRestaurants(lat, lng);
@@ -72,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch(e) {
       if (mounted) {
         setState(() {
-          _currentAddress = 'Error fetching location';
+          _currentAddress = 'Current GPS Location';
           _isLoading = false;
         });
       }
@@ -103,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (_searchQuery.isNotEmpty)
                       SliverToBoxAdapter(child: _buildSearchResults())
                     else ...[
+                      SliverToBoxAdapter(child: _buildRecentSearchChips()),
                       SliverToBoxAdapter(child: _buildOffersSection()),
                       SliverToBoxAdapter(child: _buildCategoriesSection()),
                       SliverToBoxAdapter(child: _buildRestaurantsHeader()),
@@ -168,7 +185,10 @@ class _HomeScreenState extends State<HomeScreen> {
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: TextField(
-        onChanged: (val) => setState(() => _searchQuery = val),
+        onChanged: (val) {
+          setState(() => _searchQuery = val);
+          _saveSearchQuery(val);
+        },
         decoration: InputDecoration(
           hintText: 'Search dishes or restaurants...',
           prefixIcon: const Icon(Icons.search, color: Color(0xFFFF523B)),
@@ -181,6 +201,32 @@ class _HomeScreenState extends State<HomeScreen> {
             borderSide: BorderSide.none,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildRecentSearchChips() {
+    if (_recentSearches.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Recent Searches', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.grey)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: _recentSearches.map((s) {
+              return ActionChip(
+                label: Text(s, style: const TextStyle(fontSize: 12)),
+                backgroundColor: Colors.white,
+                onPressed: () {
+                  setState(() => _searchQuery = s);
+                },
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
@@ -378,6 +424,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRestaurantCard(Restaurant restaurant) {
+    final isFav = _favoriteRestaurantIds.contains(restaurant.id);
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -416,6 +464,30 @@ class _HomeScreenState extends State<HomeScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text('${restaurant.deliveryTimeMins} MINS', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                    ),
+                  ),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          if (isFav) {
+                            _favoriteRestaurantIds.remove(restaurant.id);
+                          } else {
+                            _favoriteRestaurantIds.add(restaurant.id!);
+                          }
+                        });
+                      },
+                      child: CircleAvatar(
+                        backgroundColor: Colors.white,
+                        radius: 18,
+                        child: Icon(
+                          isFav ? Icons.favorite : Icons.favorite_border,
+                          color: isFav ? Colors.red : Colors.grey,
+                          size: 20,
+                        ),
+                      ),
                     ),
                   )
                 ],

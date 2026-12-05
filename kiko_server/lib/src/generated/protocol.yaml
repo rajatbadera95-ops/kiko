@@ -26,6 +26,7 @@ order:
 restaurant:
   - getNearbyRestaurants:
   - getMenuItems:
+  - calculateDeliveryEstimate:
 tracking:
   - trackOrder:
 address:
