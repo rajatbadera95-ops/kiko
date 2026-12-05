@@ -72,7 +72,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   void _startRazorpayPayment() {
     var options = {
-      'key': 'rzp_test_KikoDemoKey123', // Test API Key
+      'key': 'rzp_test_U8LB2E4KehxPQt', // Test API Key
       'amount': (widget.totalAmount * 100).toInt(), // in paise
       'name': 'Kiko Food Delivery',
       'description': 'Food Order Checkout',
